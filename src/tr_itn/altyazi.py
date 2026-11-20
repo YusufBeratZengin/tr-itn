@@ -26,6 +26,19 @@ _VTT_USTVERI = re.compile(r"^(?:NOTE(?:[ \t]|$)|(?:STYLE|REGION)[ \t]*$)")
 _SIRA_NO = re.compile(r"^[0-9]+$")
 _SATIR_SONU = re.compile(r"\r\n|\r|\n")
 _BOM = "\ufeff"
+_SRT_ISARET = re.compile(
+    r"</(?:b|i|u|s|font)>"
+    r"|<(?:b|i|u|s)>"
+    r"|<font[ \t]+color=(?:\"[^\"<>]*\"|'[^'<>]*'|[^\s<>\"']+)[ \t]*>",
+    re.ASCII | re.IGNORECASE,
+)
+_VTT_ISARET = re.compile(
+    r"</(?:b|i|u|c|v|lang|ruby|rt)>"
+    r"|<(?:b|i|u|c|ruby|rt)(?:\.[^ \t\n\r\f\v<>.&]+)*>"
+    r"|<(?:v|lang)(?:\.[^ \t\n\r\f\v<>.&]+)*[ \t]+[^ \t<>][^<>]*>"
+    rf"|<{_VTT_ZAMAN_DAMGASI}>"
+)
+_KARAKTER_BASVURU = re.compile(r"&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);")
 
 
 def _parcala(metin: str) -> list[str]:
@@ -71,6 +84,40 @@ def _zaman_indeksi(govdeler: list[str], bicim: str) -> int | None:
     return None
 
 
+def _isaret_parcalari(govde: str, bicim: str) -> list[tuple[bool, str]] | None:
+    """Satırı (işaret mi, dilim) çiftlerine ayırır; tanınmayan açılı ayraçta None."""
+    desen = _VTT_ISARET if bicim == "vtt" else _SRT_ISARET
+    parcalar: list[tuple[bool, str]] = []
+    bas = 0
+    i = 0
+    while i < len(govde):
+        if govde[i] == "<":
+            eslesme = desen.match(govde, i)
+            if eslesme is None:
+                return None
+        elif govde[i] == "&":
+            eslesme = _KARAKTER_BASVURU.match(govde, i)
+            if eslesme is None:
+                i += 1
+                continue
+        else:
+            i += 1
+            continue
+        parcalar.append((False, govde[bas:i]))
+        parcalar.append((True, eslesme.group()))
+        i = bas = eslesme.end()
+    parcalar.append((False, govde[bas:]))
+    return [parca for parca in parcalar if parca[1]]
+
+
+def _konusma_cevir(govde: str, bicim: str, stil: Stil | None) -> str:
+    """Korunan işaretlerin arasındaki düz metni ayrı ayrı çevirir."""
+    parcalar = _isaret_parcalari(govde, bicim)
+    if parcalar is None:
+        return govde
+    return "".join(parca if isaret else cevir(parca, stil) for isaret, parca in parcalar)
+
+
 def _blok_cevir(blok: list[str], ayirici: str, bicim: str, stil: Stil | None) -> str:
     if not blok:
         return ayirici
@@ -82,7 +129,7 @@ def _blok_cevir(blok: list[str], ayirici: str, bicim: str, stil: Stil | None) ->
         return "".join(blok) + ayirici
     cikti = blok[: indis + 1]
     for satir, govde in zip(blok[indis + 1 :], govdeler[indis + 1 :], strict=True):
-        cikti.append(cevir(govde, stil) + satir[len(govde) :])
+        cikti.append(_konusma_cevir(govde, bicim, stil) + satir[len(govde) :])
     return "".join(cikti) + ayirici
 
 
