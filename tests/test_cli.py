@@ -238,6 +238,30 @@ def test_altyazi_srt_dosya_baytlari_korur(tmp_path: Path) -> None:
     assert dosya.read_bytes() == kaynak
 
 
+def test_altyazi_ornek_srt_tam_cikti() -> None:
+    """Depodaki SRT örneği üç bölümüyle, iskeleti bozulmadan dönüşür."""
+    dosya = KOK / "ornekler" / "ornek.srt"
+    once = dosya.read_bytes()
+    sonuc = _calistir("--altyazi", "srt", "ornekler/ornek.srt")
+    assert sonuc.returncode == 0
+    assert sonuc.stderr == b""
+    beklenen = (
+        "1\n"
+        "00:00:01,000 --> 00:00:04,000\n"
+        "toplantı 2 Kasım 2026 saat 14:30'da başlıyor\n"
+        "\n"
+        "2\n"
+        "00:00:04,500 --> 00:00:07,000\n"
+        "%18 kdv dahil 150 TL\n"
+        "\n"
+        "3\n"
+        "00:00:07,500 --> 00:00:09,000\n"
+        "3 km mesafede, 25°\n"
+    )
+    assert sonuc.stdout == beklenen.encode("utf-8")
+    assert dosya.read_bytes() == once
+
+
 def test_altyazi_vtt_stdin_baytlari_korur() -> None:
     """BOM, NOTE, bölüm kimliği ve zaman damgaları korunur; stdin'den okunur."""
     girdi = (
