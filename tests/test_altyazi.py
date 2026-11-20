@@ -179,6 +179,46 @@ def test_vtt_gecersiz_zaman_satiri_korunur() -> None:
     assert vtt_cevir(metin) == metin
 
 
+def test_vtt_uzun_saatli_bolum_cevrilir() -> None:
+    metin = (
+        "WEBVTT\n"
+        "\n"
+        "bölüm üç\n"
+        "100:00:01.000 --> 100:00:02.000 align:start\n"
+        "beş\n"
+        "\n"
+        "bölüm yedi\n"
+        "00:59.000 --> 100:00:02.000 position:10%\n"
+        "altı"
+    )
+    assert vtt_cevir(metin) == (
+        "WEBVTT\n"
+        "\n"
+        "bölüm üç\n"
+        "100:00:01.000 --> 100:00:02.000 align:start\n"
+        "5\n"
+        "\n"
+        "bölüm yedi\n"
+        "00:59.000 --> 100:00:02.000 position:10%\n"
+        "6"
+    )
+
+
+def test_vtt_uzun_saat_dakika_sinirini_gevsetmez() -> None:
+    metin = (
+        "WEBVTT\n"
+        "\n"
+        "bölüm üç\n"
+        "1:00:01.000 --> 100:00:02.000\n"
+        "beş\n"
+        "\n"
+        "bölüm yedi\n"
+        "100:60:01.000 --> 100:00:02.000\n"
+        "beş"
+    )
+    assert vtt_cevir(metin) == metin
+
+
 def test_srt_sira_numarasiz_bolum_bom_korunur() -> None:
     metin = "\ufeff00:00:01,000 --> 00:00:02,000\nüç\n\n00:00:03,000 --> 00:00:04,000\nbeş"
     assert srt_cevir(metin) == (
