@@ -53,12 +53,18 @@ def _parcala(metin: str) -> list[str]:
     return parcalar
 
 
-def _bloklar(satirlar: list[str]) -> list[tuple[list[str], str]]:
-    """Boş veya yalnızca boşluk/sekme içeren satırlardan bloklara ayırır."""
+def _bloklar(satirlar: list[str], bicim: str) -> list[tuple[list[str], str]]:
+    """Boş satırlardan bloklara ayırır.
+
+    WebVTT'de yalnızca tamamen boş satır bölümü bitirir; boşluk/sekme içeren
+    satır konuşma gövdesinin parçasıdır. SRT'de boşluklu satır da sınırdır.
+    """
     bloklar: list[tuple[list[str], str]] = []
     mevcut: list[str] = []
     for satir in satirlar:
-        if not satir.rstrip("\r\n").strip(" \t"):
+        govde = satir.rstrip("\r\n")
+        sinir = not govde if bicim == "vtt" else not govde.strip(" \t")
+        if sinir:
             bloklar.append((mevcut, satir))
             mevcut = []
         else:
@@ -142,7 +148,7 @@ def _bicimle_cevir(metin: str, bicim: str, stil: Stil | None) -> str:
         and _VTT_BASLIK.match(satirlar[0].rstrip("\r\n")) is not None
     )
     cikti: list[str] = []
-    for blok, ayirici in _bloklar(satirlar):
+    for blok, ayirici in _bloklar(satirlar, bicim):
         # Başlık varsa ilk blok bütünüyle üstveridir.
         if baslik and blok:
             baslik = False

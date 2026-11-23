@@ -85,6 +85,17 @@ def test_vtt_blok_yapisi_korunur() -> None:
     )
 
 
+def test_vtt_bosluklu_satir_bloku_bolmez() -> None:
+    metin = "WEBVTT\n\n00:01.000 --> 00:02.000\nüç\n \t\nbeş"
+    assert vtt_cevir(metin) == "WEBVTT\n\n00:01.000 --> 00:02.000\n3\n \t\n5"
+    # Windows satır sonlarında boşluklu satır yine konuşma gövdesidir.
+    assert vtt_cevir(metin.replace("\n", "\r\n")) == (
+        "WEBVTT\r\n\r\n00:01.000 --> 00:02.000\r\n3\r\n \t\r\n5"
+    )
+    not_blogu = "WEBVTT\n\nNOTE\n \t\n00:01.000 --> 00:02.000\nüç"
+    assert vtt_cevir(not_blogu) == not_blogu
+
+
 def test_vtt_basliksiz_parca_blok_sozlesmesi() -> None:
     metin = (
         "üç --> beş\n"
