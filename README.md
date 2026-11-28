@@ -112,7 +112,10 @@ p = Path("altyazi.srt")
 p.write_text(srt_cevir(p.read_text(encoding="utf-8")), encoding="utf-8")
 ```
 
-```
+or from the command line, without writing any Python:
+
+```bash
+$ tr-itn --altyazi srt ornekler/ornek.srt
 1
 00:00:01,000 --> 00:00:04,000
 toplantı 2 Kasım 2026 saat 14:30'da başlıyor
@@ -120,6 +123,10 @@ toplantı 2 Kasım 2026 saat 14:30'da başlıyor
 2
 00:00:04,500 --> 00:00:07,000
 %18 kdv dahil 150 TL
+
+3
+00:00:07,500 --> 00:00:09,000
+3 km mesafede, 25°
 ```
 
 **2. Meeting transcript.** One command, with a finance dictionary for acronyms:
@@ -147,11 +154,17 @@ but leave times alone).
 tr-itn [DOSYA ...] [--explain] [--json]
        [--ondalik {,|.}] [--binlik {yok|nokta|virgul|bosluk}]
        [--para-adi] [--bir {siki|gevsek}] [--saat-kipi] [--rakam-dizisi]
-       [--esik N] [--alan DOSYA] [--surum]
+       [--esik N] [--alan DOSYA] [--altyazi {srt|vtt}] [--surum]
 ```
 
 * no arguments or `-` reads stdin; several files are processed in order
+* `--altyazi {srt,vtt}` runs one SRT or WebVTT file (or stdin) through the subtitle filter:
+  cue numbers, timestamps, the `WEBVTT` header, `NOTE`/`STYLE`/`REGION` blocks, cue
+  identifiers and inline tags are kept, only cue text is converted
 * `--explain` prints the rule trace, `--json` prints `{"metin": ..., "kurallar": [...]}`
+* `--altyazi` takes a single input and cannot be combined with `--json`, `--explain` or
+  `--alan`; passing several files or one of those options exits with code `2` and a usage
+  message on stderr, not a file error
 * exit codes: `0` success, `1` unreadable file / bad dictionary, `2` usage error
 * input that no rule understands is echoed unchanged; the converter never raises on text
 

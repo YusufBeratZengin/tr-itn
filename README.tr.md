@@ -113,7 +113,10 @@ p = Path("altyazi.srt")
 p.write_text(srt_cevir(p.read_text(encoding="utf-8")), encoding="utf-8")
 ```
 
-```
+Ya da Python kodu yazmadan komut satırından:
+
+```bash
+$ tr-itn --altyazi srt ornekler/ornek.srt
 1
 00:00:01,000 --> 00:00:04,000
 toplantı 2 Kasım 2026 saat 14:30'da başlıyor
@@ -121,6 +124,10 @@ toplantı 2 Kasım 2026 saat 14:30'da başlıyor
 2
 00:00:04,500 --> 00:00:07,000
 %18 kdv dahil 150 TL
+
+3
+00:00:07,500 --> 00:00:09,000
+3 km mesafede, 25°
 ```
 
 **2. Toplantı dökümü.** Tek komut, kısaltmalar için finans sözlüğüyle:
@@ -148,11 +155,18 @@ Yalnız belirli bir kurala göre işlem yapacaksanız `acikla()` ile kural izler
 tr-itn [DOSYA ...] [--explain] [--json]
        [--ondalik {,|.}] [--binlik {yok|nokta|virgul|bosluk}]
        [--para-adi] [--bir {siki|gevsek}] [--saat-kipi] [--rakam-dizisi]
-       [--esik N] [--alan DOSYA] [--surum]
+       [--esik N] [--alan DOSYA] [--altyazi {srt|vtt}] [--surum]
 ```
 
 * Argüman yoksa ya da `-` verilirse stdin okunur; birden çok dosya sırayla işlenir.
+* `--altyazi {srt,vtt}` tek bir SRT ya da WebVTT dosyasını (veya stdin'i) altyazı
+  filtresinden geçirir: sıra numaraları, zaman damgaları, `WEBVTT` başlığı,
+  `NOTE`/`STYLE`/`REGION` blokları, bölüm kimlikleri ve satır içi etiketler korunur,
+  yalnızca konuşma satırları çevrilir.
 * `--explain` kural izini, `--json` ise `{"metin": ..., "kurallar": [...]}` yazar.
+* `--altyazi` tek girdi alır ve `--json`, `--explain` ya da `--alan` ile birleştirilemez;
+  birden çok dosya ya da bu seçeneklerden biri verilirse çıkış kodu `2` olur ve stderr'e
+  kullanım hatası yazılır; bu bir dosya hatası değildir.
 * Çıkış kodları: `0` başarı, `1` okunamayan dosya / bozuk sözlük, `2` kullanım hatası.
 * Hiçbir kurala uymayan metin olduğu gibi döner; metin hiçbir zaman istisna fırlatmaz.
 

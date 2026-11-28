@@ -125,3 +125,72 @@ def test_main_alan_bozuk(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
 def test_main_alan_yok(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["--alan", "/yok/sozluk.json"]) == 1
     assert "tr-itn:" in capsys.readouterr().err
+
+
+def test_main_altyazi_stdin_stil_ve_crlf(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _stdin("1\r\n00:00:01,000 --> 00:00:02,000\r\nüç virgül beş", monkeypatch)
+    assert cli.main(["--altyazi", "srt", "--ondalik", ".", "-"]) == 0
+    okunan = capsys.readouterr()
+    assert okunan.out == "1\r\n00:00:01,000 --> 00:00:02,000\r\n3.5"
+    assert okunan.err == ""
+
+
+def test_main_altyazi_vtt(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    dosya = tmp_path / "a.vtt"
+    dosya.write_bytes(b"WEBVTT\r\n\r\n00:00:01.000 --> 00:00:02.000\r\n\xc3\xbc\xc3\xa7\r\n")
+    assert cli.main(["--altyazi", "vtt", str(dosya)]) == 0
+    assert capsys.readouterr().out == "WEBVTT\r\n\r\n00:00:01.000 --> 00:00:02.000\r\n3\r\n"
+
+
+def test_main_altyazi_vtt_stdin(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _stdin("WEBVTT\r\n\r\n00:00:01.000 --> 00:00:02.000\r\nüç\r\n", monkeypatch)
+    assert cli.main(["--altyazi", "vtt"]) == 0
+    okunan = capsys.readouterr()
+    assert okunan.out == "WEBVTT\r\n\r\n00:00:01.000 --> 00:00:02.000\r\n3\r\n"
+    assert okunan.err == ""
+
+
+def test_main_altyazi_bayrak_yok_vtt_duz_metin(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    dosya = tmp_path / "b.vtt"
+    dosya.write_bytes(b"WEBVTT\n\nNOTE \xc3\xbc\xc3\xa7\n")
+    assert cli.main([str(dosya)]) == 0
+    assert capsys.readouterr().out == "WEBVTT\n\nNOTE 3\n"
+
+
+def test_main_altyazi_coklu_kaynak_reddedilir(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as hata:
+        cli.main(["--altyazi", "vtt", str(tmp_path / "a.vtt"), str(tmp_path / "b.vtt")])
+    assert hata.value.code == 2
+    okunan = capsys.readouterr()
+    assert okunan.out == ""
+    assert "--altyazi ile yalnızca bir girdi işlenebilir" in okunan.err
+
+
+def test_main_altyazi_uyumsuz_secenekler(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for secenek in (
+        ["--json"],
+        ["--explain"],
+        ["--alan", str(tmp_path / "yok.json")],
+        ["--alan="],
+    ):
+        with pytest.raises(SystemExit) as hata:
+            cli.main(["--altyazi", "srt", *secenek, "-"])
+        assert hata.value.code == 2
+        okunan = capsys.readouterr()
+        assert okunan.out == ""
+        assert "--altyazi ile --json, --explain veya --alan kullanılamaz" in okunan.err
+
+
+def test_main_altyazi_okunamayan_dosya(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["--altyazi", "srt", "/yok/boyle/altyazi.srt"]) == 1
+    okunan = capsys.readouterr()
+    assert okunan.out == ""
+    assert "tr-itn:" in okunan.err

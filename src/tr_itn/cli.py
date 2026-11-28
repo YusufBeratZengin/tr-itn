@@ -18,6 +18,7 @@ from pathlib import Path
 
 from . import __version__
 from .alan import AlanSozlugu
+from .altyazi import srt_cevir, vtt_cevir
 from .motor import Sonuc, cevir_ayrintili
 from .stil import Stil
 
@@ -93,6 +94,11 @@ def kur() -> argparse.ArgumentParser:
     p.add_argument("--rakam-dizisi", action="store_true", help="rakam dizisi kipi (telefon)")
     p.add_argument("--esik", type=int, default=0, help="bu değerden küçük sayıları çevirme")
     p.add_argument("--alan", metavar="DOSYA", help="alan sözlüğü (JSON veya basit YAML)")
+    p.add_argument(
+        "--altyazi",
+        choices=["srt", "vtt"],
+        help="girdiyi SRT veya WebVTT altyazı filtresiyle işle",
+    )
     p.add_argument("--surum", "--version", action="version", version=f"tr-itn {__version__}")
     return p
 
@@ -103,7 +109,13 @@ def main(argv: list[str] | None = None) -> int:
             with contextlib.suppress(ValueError, OSError):  # pragma: no cover - kapalı akış
                 # newline="" stops the text layer from turning a CRLF in the input into CR CR LF.
                 akis.reconfigure(encoding="utf-8", newline="")  # type: ignore[union-attr]
-    args = kur().parse_args(argv)
+    ayristirici = kur()
+    args = ayristirici.parse_args(argv)
+    if args.altyazi:
+        if len(args.dosyalar) > 1:
+            ayristirici.error("--altyazi ile yalnızca bir girdi işlenebilir")
+        if args.json or args.explain or args.alan is not None:
+            ayristirici.error("--altyazi ile --json, --explain veya --alan kullanılamaz")
     stil = _stil(args)
     alan: AlanSozlugu | None = None
     if args.alan:
@@ -122,6 +134,10 @@ def main(argv: list[str] | None = None) -> int:
         except OSError as exc:
             print(f"tr-itn: {kaynak}: {exc}", file=sys.stderr)
             return 1
+        if args.altyazi:
+            donustur = srt_cevir if args.altyazi == "srt" else vtt_cevir
+            sys.stdout.write(donustur(metin, stil))
+            return 0
         sonuc = cevir_ayrintili(metin, stil, alan)
         if args.json:
             cikti.append(_json_cikti(sonuc))

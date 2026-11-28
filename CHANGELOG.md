@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `tr-itn --altyazi {srt,vtt}` — run one SRT or WebVTT file, or stdin, through the
+  structure-preserving subtitle filter without writing Python. Cue numbers, timestamps,
+  the `WEBVTT` header, `NOTE`/`STYLE`/`REGION` blocks, cue identifiers and inline tags
+  are kept; only cue text is converted. The option takes a single input and cannot be
+  combined with `--json`, `--explain` or `--alan` (usage error, exit code `2`).
+- `srt_cevir()` / `vtt_cevir()` now leave `NOTE` comment bodies and cue identifiers
+  containing numbers untouched, and preserve the BOM and the input line endings
+  (CRLF, LF, CR) byte for byte.
+
 ### Fixed
 
 - On Windows, input with CRLF line endings produced CR CR LF in the output; line endings
